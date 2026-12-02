@@ -1,9 +1,10 @@
 package dalgo2typesense
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -912,7 +913,7 @@ func (f *fixtureEnv) createKeyForCollections(t *testing.T, description string, a
 		"description": description,
 		"actions":     actions,
 		"collections": collections,
-	})
+	}, jsonv1.DefaultOptionsV1())
 	if err != nil {
 		t.Fatalf("marshal key: %v", err)
 	}
@@ -923,7 +924,7 @@ func (f *fixtureEnv) createKeyForCollections(t *testing.T, description string, a
 	var decoded struct {
 		Value string `json:"value"`
 	}
-	if err = json.Unmarshal([]byte(response), &decoded); err != nil || decoded.Value == "" {
+	if err = json.Unmarshal([]byte(response), &decoded, jsonv1.DefaultOptionsV1()); err != nil || decoded.Value == "" {
 		t.Fatalf("create key %s: decode: %v, %s", description, err, response)
 	}
 	return decoded.Value
@@ -972,7 +973,7 @@ func (f *fixtureEnv) searchIDs(t *testing.T, key string, params url.Values) []st
 			} `json:"document"`
 		} `json:"hits"`
 	}
-	if err := json.NewDecoder(bytes.NewReader([]byte(body))).Decode(&decoded); err != nil {
+	if err := json.UnmarshalDecode(jsontext.NewDecoder(strings.NewReader(body), jsonv1.DefaultOptionsV1()), &decoded, jsonv1.DefaultOptionsV1()); err != nil {
 		t.Fatalf("raw search decode: %v", err)
 	}
 	ids := make([]string, 0, len(decoded.Hits))
