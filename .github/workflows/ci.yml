@@ -22,7 +22,12 @@ jobs:
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
       - name: Test with race detector
-        run: go test -race -count=1 ./...
+        run: go test -coverpkg=./... -coverprofile="${{ runner.temp }}/go-coverage.out" -race -count=1 ./...
+      - name: Enforce Go statement coverage
+        uses: sneat-co/cicd/actions/check-go-coverage@bc0a0e07e6506cce293f0709bd7d2d9cb49f0155
+        with:
+          profile: ${{ runner.temp }}/go-coverage.out
+          minimum: '1306/1797'
       - name: Vet
         run: go vet ./...
       - name: Lint
